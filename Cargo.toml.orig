@@ -1,0 +1,20 @@
+[package]
+name = "constraint-gate"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+publish = true
+description = "Hard-constraint admission gate for proposed agent actions: a three-valued verdict (admit / refuse / abstain-refuse-closed), structural refusal naming the exact violated rule, and a receipt-ledger receipt for every admission decision."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/SuperInstance/constraint-gate"
+homepage = "https://crates.io/crates/constraint-gate"
+documentation = "https://docs.rs/constraint-gate"
+keywords = ["constraint", "verdict", "ternary", "audit", "admission"]
+categories = ["algorithms", "cryptography"]
+
+[dependencies]
+honest-core = "0.1.2"
+receipt-ledger = "0.1.0"
+
+# Standalone: never pulled into a parent workspace.
+[workspace]
