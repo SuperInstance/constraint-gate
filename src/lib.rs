@@ -22,13 +22,20 @@
 //! never be read downstream as an acceptance (Verdict::accepted is false for
 //! it by construction).
 //!
+//! [`GateVerdict::to_admission`] is the additive certificate slot: an
+//! Abstain becomes honest-core `Admission::PartiallyAdmitted`, whose
+//! refused certificate names the undecidable rule. That admission is
+//! never an acceptance. The receipt mapping stays the table above.
+//!
 //! ## Composition (not duplication)
 //!
-//! - honest-core 0.1.2 (by version): the closed Verdict/Refusal vocabulary
-//!   and the typed Cert/Value bounds the refusals carry.
-//! - receipt-ledger 0.1.0 (by version): every admission decision emits a
+//! - honest-core 0.1.4 (by version): the closed Verdict/Refusal vocabulary,
+//!   the typed Cert/Value bounds the refusals carry, and the additive
+//!   Admission type that gives Abstain a certificate slot.
+//! - receipt-ledger 0.2.0 (by version): every admission decision emits a
 //!   Receipt into a hash-chained Ledger, so the ruling is itself auditable
-//!   (payload digest of the proposal, verdict, logical time).
+//!   (payload digest of the proposal, verdict, logical time). Exported
+//!   images decode with [`decode_ledger`].
 //! - constraint-theory-core: NOT a dependency — every published version
 //!   declares MSRV 1.75, above this crate's 1.70. Its finite-domain CSP ideas
 //!   (variable domains, arc-consistency membership checks) are mapped onto
@@ -65,18 +72,25 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod decode;
 pub mod gate;
 pub mod proposal;
 pub mod receipt;
 pub mod rule;
 
+pub use decode::decode_ledger;
 pub use gate::{admit, Admission, Gate, GateVerdict};
 pub use proposal::Proposal;
-pub use receipt::DECISION_ACTION_KIND;
-pub use rule::{Domain, Rule, RuleOutcome};
+pub use receipt::{
+    admission_for, DECISION_ACTION_KIND, GATE_CERT_KIND, HARD_CONSTRAINT_UNIT, LOOKED_UNIT,
+    UNDECIDABLE_UNIT,
+};
+pub use rule::{Domain, RelOp, Rule, RuleOutcome};
 
-pub use honest_core::{Cert, Digest, Refusal, Value, Verdict};
-pub use receipt_ledger::{digest_hex, payload_sha256, Hlc, Ledger, Receipt};
+pub use honest_core::{
+    Admission as HonestAdmission, Cert, Digest, PartialFault, Refusal, Value, Verdict,
+};
+pub use receipt_ledger::{digest_hex, payload_sha256, DecodeError, Hlc, Ledger, Receipt};
 
 /// The canonical encoding tag every Proposal row starts with
 /// (Proposal::encode_vec).

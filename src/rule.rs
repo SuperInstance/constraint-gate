@@ -80,6 +80,52 @@ impl Domain {
     }
 }
 
+/// A comparison between two declared integer fields.
+///
+/// Used by [`Rule::relational`]. The operator is part of the rule; it is
+/// not a silent default.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RelOp {
+    /// Left equals right.
+    Eq,
+    /// Left differs from right.
+    Ne,
+    /// Left is strictly less than right.
+    Lt,
+    /// Left is less than or equal to right.
+    Le,
+    /// Left is strictly greater than right.
+    Gt,
+    /// Left is greater than or equal to right.
+    Ge,
+}
+
+impl RelOp {
+    /// Whether `left op right` holds.
+    pub const fn holds(self, left: i64, right: i64) -> bool {
+        match self {
+            Self::Eq => left == right,
+            Self::Ne => left != right,
+            Self::Lt => left < right,
+            Self::Le => left <= right,
+            Self::Gt => left > right,
+            Self::Ge => left >= right,
+        }
+    }
+
+    /// The stable wire code: `EQ`, `NE`, `LT`, `LE`, `GT`, or `GE`.
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Eq => "EQ",
+            Self::Ne => "NE",
+            Self::Lt => "LT",
+            Self::Le => "LE",
+            Self::Gt => "GT",
+            Self::Ge => "GE",
+        }
+    }
+}
+
 /// How a rule decides.
 #[derive(Clone, Copy, Debug)]
 enum RuleKind {
@@ -90,12 +136,20 @@ enum RuleKind {
     /// An arbitrary checked predicate over the whole proposal, returning its
     /// own three-valued outcome.
     Predicate(fn(&Proposal) -> RuleOutcome),
+    /// A cross-field comparison. Either field missing is
+    /// [`RuleOutcome::Undecidable`].
+    Relational {
+        left: &'static str,
+        op: RelOp,
+        right: &'static str,
+    },
 }
 
 /// A hard constraint over a proposal's fields.
 ///
-/// Build one with [`Rule::domain`] (finite-domain membership) or
-/// [`Rule::predicate`] (an arbitrary checked predicate). Rules are `Copy`;
+/// Build one with [`Rule::domain`] (finite-domain membership),
+/// [`Rule::predicate`] (an arbitrary checked predicate), or
+/// [`Rule::relational`] (a cross-field comparison). Rules are `Copy`;
 /// evaluation is deterministic and side-effect-free, so the same proposal and
 /// rule set always produce the same verdict.
 #[derive(Clone, Copy, Debug)]
@@ -125,6 +179,22 @@ impl Rule {
         }
     }
 
+    /// A cross-field rule: both `left` and `right` must be declared, and
+    /// `left op right` must hold. If either field is missing, the rule is
+    /// [`RuleOutcome::Undecidable`] — the gate refuses closed. Existing
+    /// [`Rule::domain`] and [`Rule::predicate`] rules are unchanged.
+    pub const fn relational(
+        id: &'static str,
+        left: &'static str,
+        op: RelOp,
+        right: &'static str,
+    ) -> Self {
+        Self {
+            id,
+            kind: RuleKind::Relational { left, op, right },
+        }
+    }
+
     /// The rule's stable id — the exact token a refusal names.
     pub const fn id(&self) -> &'static str {
         self.id
@@ -139,6 +209,13 @@ impl Rule {
                 None => RuleOutcome::Undecidable,
             },
             RuleKind::Predicate(check) => check(proposal),
+            RuleKind::Relational { left, op, right } => {
+                match (proposal.field(left), proposal.field(right)) {
+                    (Some(a), Some(b)) if op.holds(a, b) => RuleOutcome::Satisfied,
+                    (Some(_), Some(_)) => RuleOutcome::Violated,
+                    _ => RuleOutcome::Undecidable,
+                }
+            }
         }
     }
 }
@@ -200,5 +277,23 @@ mod tests {
         assert_eq!(RuleOutcome::Undecidable.tristate(), 0);
         assert_eq!(RuleOutcome::Violated.tristate(), -1);
         assert_eq!(RuleOutcome::Undecidable.code(), "UNDECIDABLE");
+    }
+
+    #[test]
+    fn relational_missing_field_is_undecidable() {
+        let rule = Rule::relational("R-LE", "spend", RelOp::Le, "limit");
+        assert_eq!(
+            rule.evaluate(&p(vec![("spend", 60), ("limit", 100)])),
+            RuleOutcome::Satisfied
+        );
+        assert_eq!(
+            rule.evaluate(&p(vec![("spend", 150), ("limit", 100)])),
+            RuleOutcome::Violated
+        );
+        assert_eq!(
+            rule.evaluate(&p(vec![("spend", 60)])),
+            RuleOutcome::Undecidable
+        );
+        assert_eq!(RelOp::Le.code(), "LE");
     }
 }

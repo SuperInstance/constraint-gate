@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.70"
 name = "constraint-gate"
-version = "0.1.0"
+version = "0.2.0"
 build = false
 publish = true
 autolib = false
@@ -21,7 +21,7 @@ autobins = false
 autoexamples = false
 autotests = false
 autobenches = false
-description = "Hard-constraint admission gate for proposed agent actions: a three-valued verdict (admit / refuse / abstain-refuse-closed), structural refusal naming the exact violated rule, and a receipt-ledger receipt for every admission decision."
+description = "Hard-constraint admission gate for proposed agent actions: a three-valued verdict (admit / refuse / abstain-refuse-closed), structural refusal naming the exact violated rule, an Abstain certificate slot, cross-field relational rules, ledger-image decode, and a receipt-ledger receipt for every admission decision."
 homepage = "https://crates.io/crates/constraint-gate"
 documentation = "https://docs.rs/constraint-gate"
 readme = "README.md"
@@ -44,8 +44,20 @@ name = "constraint_gate"
 path = "src/lib.rs"
 
 [[test]]
+name = "admission"
+path = "tests/admission.rs"
+
+[[test]]
 name = "admit"
 path = "tests/admit.rs"
+
+[[test]]
+name = "corpus"
+path = "tests/corpus.rs"
+
+[[test]]
+name = "decode"
+path = "tests/decode.rs"
 
 [[test]]
 name = "golden"
@@ -55,8 +67,12 @@ path = "tests/golden.rs"
 name = "negative"
 path = "tests/negative.rs"
 
+[[test]]
+name = "relational"
+path = "tests/relational.rs"
+
 [dependencies.honest-core]
-version = "0.1.2"
+version = "0.1.4"
 
 [dependencies.receipt-ledger]
-version = "0.1.0"
+version = "0.2.0"

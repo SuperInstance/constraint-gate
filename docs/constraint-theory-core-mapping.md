@@ -29,6 +29,13 @@ That is a property of the admission contract, not of the solver, which is why
 stage 1 keeps the solver's domain semantics and adds the third value at the
 rule layer (`RuleOutcome::Undecidable`).
 
+## 0.2.0 addition
+
+`Rule::relational` adds a cross-field comparison (`Eq`, `Ne`, `Lt`, `Le`,
+`Gt`, `Ge`). Both named fields must be declared. A missing field stays
+`Undecidable`. This is still a single admission check, not AC-3 search.
+`Domain` remains `Range` and `Set`.
+
 ## Stage 2 candidates
 
 - Multi-proposal propagation (AC-3 over a batch's field assignments) if a

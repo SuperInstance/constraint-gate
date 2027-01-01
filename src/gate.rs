@@ -71,8 +71,19 @@ impl GateVerdict {
 
     /// The honest-core verdict this gate decision maps to (see
     /// [`crate::receipt`] for the mapping contract).
+    ///
+    /// Unchanged from 0.1.0. Receipts still carry this mapping.
     pub fn to_verdict(&self) -> Verdict {
         crate::receipt::verdict_for(self)
+    }
+
+    /// The honest-core admission this gate decision maps to.
+    ///
+    /// `Admit` and `Refuse` become the published verdicts. An `Abstain`
+    /// becomes a partial admission whose refused certificate names the
+    /// undecidable rule. That admission is never an acceptance.
+    pub fn to_admission(&self) -> honest_core::Admission {
+        crate::receipt::admission_for(self)
     }
 }
 
@@ -179,6 +190,20 @@ impl Gate {
     /// continue the same chain with a second gate over a different rule set.
     pub fn into_ledger(self) -> Ledger {
         self.ledger
+    }
+
+    /// Resume a gate from an exported ledger image.
+    ///
+    /// The image is decoded with [`crate::decode_ledger`]. A tampered
+    /// record is refused at its exact index. On success the gate continues
+    /// the decoded chain.
+    pub fn resume(
+        actor: &'static str,
+        rules: Vec<Rule>,
+        bytes: &[u8],
+    ) -> Result<Self, receipt_ledger::DecodeError> {
+        let ledger = crate::decode_ledger(bytes)?;
+        Ok(Self::with_ledger(actor, rules, ledger))
     }
 
     /// Decide `proposal` three-valuedly and emit its receipt into the ledger.
