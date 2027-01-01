@@ -4,7 +4,7 @@ The HARD-CONSTRAINT ADMISSION primitive: a proposed agent action that violates
 a rule is STRUCTURALLY refused (typed verdict + receipt), not flagged-later.
 The boundary/membrane + refusal organ of the constitutional stack.
 
-Candidate 0.2.0. Nothing published. Root gates and publishes.
+Candidate 0.2.0 session. Nothing published in that session. Root gates and publishes. Subsequently published on crates.io (max 0.2.0 at this prose correction).
 
 PRE-REGISTRATION.md frozen 2027-01-01T02:17:09Z, before the first candidate
 `cargo test`. sha256
